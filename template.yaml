@@ -15,6 +15,9 @@ Parameters:
       CORS用のURL(カンマ区切りで複数指定可)
       例) http://localhost:3333,http://localhost:3334
     Default: "http://localhost:3333"
+  MagiariumHostedDomainName:
+    Type: String
+    Default: "magiarium.info."
 
 Resources:
   # CORS設定をParameterに登録
@@ -26,6 +29,15 @@ Resources:
       Name: !Sub /magiarium/${Environment}/config/cors
       Type: String
       Value: !Ref MagiariumClientOrigins
+  # ドメイン名を登録
+  HostedDomainNameParameter:
+    Type: AWS::SSM::Parameter
+    UpdateReplacePolicy: Delete
+    DeletionPolicy: Delete
+    Properties:
+      Name: !Sub /magiarium/${Environment}/domain/hosted-zone-name
+      Type: String
+      Value: !Ref MagiariumHostedDomainName
   # データベーススタック
   DatabaseStack:
     Type: AWS::CloudFormation::Stack
