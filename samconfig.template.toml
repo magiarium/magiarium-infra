@@ -18,7 +18,8 @@ profile = "" # CHANGE ME: 使用するAWS CLI Profileを指定してください
 parameter_overrides = [
     "Environment=dev",
     "MagiariumClientOrigins=", # CHANGE ME: クライアントのOriginを指定してください。※カンマ区切りで複数指定可
-    "MagiariumHostedDomainName=", # CHANGE ME: ドメイン名を指定してください。※カンマ区切りで複数指定可
+    "MagiariumHostedZoneName=", # CHANGE ME: ホストゾーン名を指定してください。※カンマ区切りで複数指定可
+    "MagiariumHostedZoneId=", # CHANGE ME: ホストゾーンIDを指定してください。※カンマ区切りで複数指定可
 ]
 
 [prod.deploy.parameters]
@@ -33,7 +34,8 @@ profile = "" # CHANGE ME: 使用するAWS CLI Profileを指定してください
 parameter_overrides = [
     "Environment=prod",
     "MagiariumClientOrigins=", # CHANGE ME: クライアントのOriginを指定してください。※カンマ区切りで複数指定可
-    "MagiariumHostedDomainName=", # CHANGE ME: ドメイン名を指定してください。※カンマ区切りで複数指定可
+    "MagiariumHostedZoneName=", # CHANGE ME: ホストゾーン名を指定してください。※カンマ区切りで複数指定可
+    "MagiariumHostedZoneId=", # CHANGE ME: ホストゾーンIDを指定してください。※カンマ区切りで複数指定可
 ]
 
 

@@ -43,6 +43,8 @@
 | /magiarium/{Environment}/identity/client-user-role-name        | インフラスタックから参照し、Cognito認証およびIAMポリシーのアタッチに使用 |
 | /magiarium/{Environment}/storage/bucket-arn                    | インフラスタック、クライアント、APIから参照                              |
 | /magiarium/{Environment}/storage/bucket-name                   | インフラスタック、クライアント、APIから参照                              |
+| /magiarium/${Environment}/domain/hosted-zone-name              | インフラスタック、クライアント、APIから参照                              |
+| /magiarium/${Environment}/domain/hosted-zone-id                | インフラスタック、クライアント、APIから参照                              |
 
 ※．パラメータの`{Environment}`は`dev`または`prod`
 ※．上記はデプロイ時に自動登録
