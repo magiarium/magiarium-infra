@@ -1,0 +1,93 @@
+AWSTemplateFormatVersion: 2010-09-09
+
+Parameters:
+  Environment:
+    Type: String
+    AllowedValues:
+      - dev
+      - prod
+
+## DynamoDB
+Resources:
+  # コンテンツ管理用テーブル
+  MagiariumDB:
+    Type: AWS::DynamoDB::Table
+    UpdateReplacePolicy: Retain #CloudFormationStackを更新した際にリソースを削除しないための設定
+    DeletionPolicy: Retain #CloudFormationStackを削除した際にリソースを削除しないための設定
+    Properties: # cfn-guardの暗号化に関する警告について、DynamoDBのデフォルト設定（AWS所有キー）を使用するため問題なし
+      DeletionProtectionEnabled: true # 削除防止
+      TableName: !Sub magiarium_db_${Environment}
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: pk
+          AttributeType: S
+        - AttributeName: sk
+          AttributeType: S
+        - AttributeName: gsi_draft_updatedAt_pk
+          AttributeType: S
+        - AttributeName: gsi_draft_updatedAt_sk
+          AttributeType: S
+        - AttributeName: gsi_itemType_publishedAt_pk
+          AttributeType: S
+        - AttributeName: gsi_itemType_publishedAt_sk
+          AttributeType: S
+        - AttributeName: gsi_itemType_viewCount_pk
+          AttributeType: S
+        - AttributeName: gsi_itemType_viewCount_sk
+          AttributeType: S
+        - AttributeName: gsi_statistics_viewCount_pk
+          AttributeType: S
+        - AttributeName: gsi_statistics_viewCount_sk
+          AttributeType: S
+      KeySchema:
+        - AttributeName: pk
+          KeyType: HASH
+        - AttributeName: sk
+          KeyType: RANGE
+      GlobalSecondaryIndexes:
+        - IndexName: gsi_draft_updatedAt
+          KeySchema:
+            - AttributeName: gsi_draft_updatedAt_pk
+              KeyType: HASH
+            - AttributeName: gsi_draft_updatedAt_sk
+              KeyType: RANGE
+          Projection:
+            ProjectionType: ALL
+        - IndexName: gsi_itemType_viewCount
+          KeySchema:
+            - AttributeName: gsi_itemType_viewCount_pk
+              KeyType: HASH
+            - AttributeName: gsi_itemType_viewCount_sk
+              KeyType: RANGE
+          Projection:
+            ProjectionType: ALL
+        - IndexName: gsi_itemType_publishedAt
+          KeySchema:
+            - AttributeName: gsi_itemType_publishedAt_pk
+              KeyType: HASH
+            - AttributeName: gsi_itemType_publishedAt_sk
+              KeyType: RANGE
+          Projection:
+            ProjectionType: ALL
+        - IndexName: gsi_statistics_viewCount
+          KeySchema:
+            - AttributeName: gsi_statistics_viewCount_pk
+              KeyType: HASH
+            - AttributeName: gsi_statistics_viewCount_sk
+              KeyType: RANGE
+          Projection:
+            ProjectionType: ALL
+  # DynamoDBのテーブル名をParameterに登録
+  MagiariumDBTableNameParameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Name: !Sub /magiarium/${Environment}/database/table-name
+      Type: String
+      Value: !Ref MagiariumDB
+  # DynamoDBテーブルArnをParameterに登録
+  MagiariumDBTableArnParameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Name: !Sub /magiarium/${Environment}/database/table-arn
+      Type: String
+      Value: !GetAtt MagiariumDB.Arn

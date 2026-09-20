@@ -1,0 +1,116 @@
+Transform: AWS::Serverless-2016-10-31
+
+Parameters:
+  Environment:
+    Type: String
+    AllowedValues:
+      - dev
+      - prod
+  MagiariumDatabaseArn:
+    Type: AWS::SSM::Parameter::Value<String>
+  MagiariumStorageArn:
+    Type: AWS::SSM::Parameter::Value<String>
+  MagiariumApiAdminRoleName:
+    Type: AWS::SSM::Parameter::Value<String>
+  MagiariumApiUserRoleName:
+    Type: AWS::SSM::Parameter::Value<String>
+  MagiariumClientAdminRoleName:
+    Type: AWS::SSM::Parameter::Value<String>
+  MagiariumClientUserRoleName:
+    Type: AWS::SSM::Parameter::Value<String>
+
+## AWS IAM Policyを定義
+Resources:
+  # データベース管理者ポリシー
+  MagiariumDatabaseAdminPolicy:
+    Type: AWS::IAM::Policy
+    Properties:
+      PolicyName: !Sub MagiariumDB_${Environment}_Admin_Policy
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Action:
+              - "dynamodb:BatchGetItem"
+              - "dynamodb:PutItem"
+              - "dynamodb:GetItem"
+              - "dynamodb:Query"
+              - "dynamodb:Scan"
+              - "dynamodb:UpdateItem"
+              - "dynamodb:DeleteItem"
+            Resource: !Ref MagiariumDatabaseArn
+      Roles:
+        - !Ref MagiariumApiAdminRoleName
+
+  # データベース閲覧ポリシー
+  MagiariumDatabaseUserPolicy:
+    Type: AWS::IAM::Policy
+    Properties:
+      PolicyName: !Sub MagiariumDB_${Environment}_User_Policy
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Action:
+              - "dynamodb:BatchGetItem"
+              - "dynamodb:GetItem"
+              - "dynamodb:Query"
+              - "dynamodb:Scan"
+              - "dynamodb:UpdateItem" # ビューカウント用
+            Resource: !Ref MagiariumDatabaseArn
+      Roles:
+        - !Ref MagiariumApiUserRoleName
+
+  # リソース管理者ポリシー
+  MagiariumResourceAdminPolicy:
+    Type: AWS::IAM::Policy
+    Properties:
+      PolicyName: !Sub MagiariumResource_${Environment}_Admin_Policy
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Action:
+              - "s3:GetObject"
+              - "s3:PutObject"
+              - "s3:DeleteObject"
+            Resource: !Sub "${MagiariumStorageArn}/*"
+          - Effect: Allow
+            Action:
+              - "s3:ListObject"
+            Resource: !Ref MagiariumStorageArn
+      Roles:
+        - !Ref MagiariumApiAdminRoleName
+        - !Ref MagiariumClientAdminRoleName
+
+  # リソース閲覧ポリシー
+  MagiariumResourceReadOnlyPolicy:
+    Type: AWS::IAM::Policy
+    Properties:
+      PolicyName: !Sub MagiariumResource_${Environment}_ReadOnly_Policy
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Action:
+              - s3:GetObject
+            Resource: !Sub "${MagiariumStorageArn}/*"
+      Roles:
+        - !Ref MagiariumApiUserRoleName
+        - !Ref MagiariumClientUserRoleName
+
+  # メール送信ポリシー
+  MagiariumMailSendPolicy:
+    Type: AWS::IAM::Policy
+    Properties:
+      PolicyName: !Sub MagiariumSES_${Environment}_Send_Policy
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Action:
+              - "ses:SendEmail"
+              - "ses:SendRawEmail"
+            Resource: "*"
+      Roles:
+        - !Ref MagiariumApiAdminRoleName

@@ -1,0 +1,93 @@
+Transform: AWS::Serverless-2016-10-31
+
+Parameters:
+  ## 環境
+  Environment:
+    Type: String
+    AllowedValues:
+      - dev
+      - prod
+    Default: dev
+  #CORS設定
+  MagiariumClientOrigins:
+    Type: String
+    Description: |
+      CORS用のURL(カンマ区切りで複数指定可)
+      例) http://localhost:3333,http://localhost:3334
+    Default: "http://localhost:3333"
+
+Resources:
+  # CORS設定をParameterに登録
+  ClientOriginsParameter:
+    Type: AWS::SSM::Parameter
+    UpdateReplacePolicy: Delete
+    DeletionPolicy: Delete
+    Properties:
+      Name: !Sub /magiarium/${Environment}/config/cors
+      Type: String
+      Value: !Ref MagiariumClientOrigins
+  # データベーススタック
+  DatabaseStack:
+    Type: AWS::CloudFormation::Stack
+    UpdateReplacePolicy: Delete
+    DeletionPolicy: Delete
+    Properties:
+      TemplateURL: ./stocks/database.yaml
+      Parameters:
+        Environment: !Ref Environment
+  # ポリシースタック
+  IdentityPolicyStack:
+    Type: AWS::CloudFormation::Stack
+    UpdateReplacePolicy: Delete
+    DeletionPolicy: Delete
+    DependsOn:
+      - DatabaseStack
+      - StorageStack
+      - IdentityRoleStack
+    Properties:
+      TemplateURL: ./stocks/identity/policy.yaml
+      Parameters:
+        Environment: !Ref Environment
+        MagiariumDatabaseArn: !Sub /magiarium/${Environment}/database/table-arn
+        MagiariumStorageArn: !Sub /magiarium/${Environment}/storage/bucket-arn
+        MagiariumApiAdminRoleName: !Sub /magiarium/${Environment}/identity/api-admin-role-name
+        MagiariumApiUserRoleName: !Sub /magiarium/${Environment}/identity/api-user-role-name
+        MagiariumClientAdminRoleName: !Sub /magiarium/${Environment}/identity/client-admin-role-name
+        MagiariumClientUserRoleName: !Sub /magiarium/${Environment}/identity/client-user-role-name
+  # ロールスタック
+  IdentityRoleStack:
+    Type: AWS::CloudFormation::Stack
+    UpdateReplacePolicy: Delete
+    DeletionPolicy: Delete
+    DependsOn:
+      - AuthStack
+    Properties:
+      TemplateURL: ./stocks/identity/role.yaml
+      Parameters:
+        Environment: !Ref Environment
+        MagiariumIdentityPoolId: !Sub /magiarium/${Environment}/cognito/id-pool-id
+        MagiariumUserPoolId: !Sub /magiarium/${Environment}/cognito/user-pool-id
+        MagiariumUserPoolProviderIdentifier: !Sub /magiarium/${Environment}/cognito/user-pool-provider-identifier
+  # 認証スタック
+  AuthStack:
+    Type: AWS::CloudFormation::Stack
+    UpdateReplacePolicy: Delete
+    DeletionPolicy: Delete
+    Properties:
+      TemplateURL: ./stocks/auth.yaml
+      Parameters:
+        Environment: !Ref Environment
+  # ストレージスタック
+  StorageStack:
+    Type: AWS::CloudFormation::Stack
+    UpdateReplacePolicy: Delete
+    DeletionPolicy: Delete
+    DependsOn:
+      - ClientOriginsParameter
+      - IdentityRoleStack
+    Properties:
+      TemplateURL: ./stocks/storage.yaml
+      Parameters:
+        Environment: !Ref Environment
+        MagiariumClientUserRoleArn: !Sub /magiarium/${Environment}/identity/client-user-role-arn
+        MagiariumClientOrigins: !Sub /magiarium/${Environment}/config/cors

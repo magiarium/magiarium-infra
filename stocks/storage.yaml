@@ -1,0 +1,82 @@
+Transform: AWS::Serverless-2016-10-31
+
+Parameters:
+  Environment:
+    Type: String
+    AllowedValues:
+      - dev
+      - prod
+  MagiariumClientUserRoleArn:
+    Type: AWS::SSM::Parameter::Value<String>
+  MagiariumClientOrigins:
+    Type: AWS::SSM::Parameter::Value<String>
+    Description: CORSに設定するドメイン。カンマ区切りで複数指定可
+
+Conditions:
+  IsProd: !Equals [!Ref Environment, prod]
+
+Resources:
+  # S3バケット
+  MagiariumResource:
+    Type: AWS::S3::Bucket
+    UpdateReplacePolicy: Retain #CloudFormationStackを更新した際にリソースを削除しないための設定
+    DeletionPolicy: Retain #CloudFormationStackを削除した際にリソースを削除しないための設定
+    Properties: # ※cfn-guardの警告について、『アクセスログ』『バージョニング』は一旦不要のため問題なし
+      BucketName: !Sub "magiarium-resource-${Environment}"
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      # CORS設定
+      CorsConfiguration:
+        CorsRules:
+          - AllowedMethods:
+              - GET
+              - PUT
+              - POST
+              - DELETE
+            AllowedOrigins: !Split [",", !Ref MagiariumClientOrigins]
+      # 暗号化 ※デフォルト設定
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+  # バケットポリシー
+  MagiariumBucketPolicyDev:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref MagiariumResource
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - !If
+            - IsProd
+            - Effect: Allow
+              Principal:
+                Service: cloudfront.amazonaws.com
+              Action: "s3:GetObject"
+              Resource: !Sub "${MagiariumResource.Arn}/*"
+              Condition:
+                StringEquals:
+                  AWS:SourceArn: !Sub "{{resolve:ssm:/magiarium/${Environment}/cloudfront/arn}}"
+            - Effect: Allow
+              Principal:
+                AWS:
+                  - !Ref MagiariumClientUserRoleArn
+              Action: "s3:GetObject"
+              Resource: !Sub "${MagiariumResource.Arn}/*"
+  # S3バケットArnをParameterに登録
+  MagiariumResourceArnParameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Name: !Sub /magiarium/${Environment}/storage/bucket-arn
+      Type: String
+      Value: !GetAtt MagiariumResource.Arn
+  # S3バケット名をParameterに登録
+  MagiariumResourceBucketNameParameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Name: !Sub /magiarium/${Environment}/storage/bucket-name
+      Type: String
+      Value: !Ref MagiariumResource

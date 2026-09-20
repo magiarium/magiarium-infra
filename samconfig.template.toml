@@ -1,0 +1,38 @@
+version = 0.1
+
+[default.build.parameters]
+cached = true
+
+[default.validate.parameters]
+lint = true
+
+[dev.deploy.parameters]
+capabilities = "CAPABILITY_NAMED_IAM CAPABILITY_AUTO_EXPAND"
+confirm_changeset = true
+resolve_s3 = true
+s3_prefix = "magiarium-infra-dev"
+region = "ap-northeast-1"
+disable_rollback = false
+stack_name = "magiarium-infra-dev"
+profile = "" # CHANGE ME: 使用するAWS CLI Profileを指定してください。(PowerUser + IAM更新・作成用の権限が必要です)
+parameter_overrides = [
+    "Environment=dev",
+    "MagiariumClientOrigins=", # CHANGE ME: クライアントのOriginを指定してください。※カンマ区切りで複数指定可
+]
+
+[prod.deploy.parameters]
+capabilities = "CAPABILITY_NAMED_IAM CAPABILITY_AUTO_EXPAND"
+confirm_changeset = true
+resolve_s3 = true
+s3_prefix = "magiarium-infra-prod"
+region = "ap-northeast-1"
+disable_rollback = false
+stack_name = "magiarium-infra-prod"
+profile = "" # CHANGE ME: 使用するAWS CLI Profileを指定してください。(PowerUser + IAM更新・作成用の権限が必要です)
+parameter_overrides = [
+    "Environment=prod",
+    "MagiariumClientOrigins=", # CHANGE ME: クライアントのOriginを指定してください。※カンマ区切りで複数指定可
+]
+
+
+

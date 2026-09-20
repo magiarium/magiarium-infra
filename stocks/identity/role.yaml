@@ -1,0 +1,169 @@
+Transform:
+  - AWS::LanguageExtensions
+  - AWS::Serverless-2016-10-31
+
+Parameters:
+  Environment:
+    Type: String
+    AllowedValues:
+      - dev
+      - prod
+  MagiariumIdentityPoolId:
+    Type: AWS::SSM::Parameter::Value<String>
+    Description: AmazonCognito IDプールのID
+  MagiariumUserPoolId:
+    Type: AWS::SSM::Parameter::Value<String>
+    Description: AmazonCognito ユーザープールID
+  MagiariumUserPoolProviderIdentifier:
+    Type: AWS::SSM::Parameter::Value<String>
+    Description: AmazonCognito ユーザープールのプロバイダー名
+
+## AWS IAM Roleを定義
+Resources:
+  # APIユーザーロール
+  MagiariumApiUserRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub MagiariumApi_User_Role_${Environment}
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service:
+                - lambda.amazonaws.com
+            Action:
+              - sts:AssumeRole
+  # API管理者ロール
+  MagiariumApiAdminRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub MagiariumApi_Admin_Role_${Environment}
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service:
+                - lambda.amazonaws.com
+            Action:
+              - sts:AssumeRole
+  # クライアントユーザーロール
+  MagiariumClientUserRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub MagiariumClient_User_Role_${Environment}
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Federated:
+                - cognito-identity.amazonaws.com
+            Action:
+              - sts:AssumeRoleWithWebIdentity
+            Condition:
+              StringEquals:
+                cognito-identity.amazonaws.com:aud: !Ref MagiariumIdentityPoolId
+              ForAnyValue:StringLike:
+                cognito-identity.amazonaws.com:amr:
+                  - authenticated
+  # クライアント管理者ロール
+  MagiariumClientAdminRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub MagiariumClient_Admin_Role_${Environment}
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Federated:
+                - cognito-identity.amazonaws.com
+            Action:
+              - sts:AssumeRoleWithWebIdentity
+            Condition:
+              StringEquals:
+                cognito-identity.amazonaws.com:aud: !Ref MagiariumIdentityPoolId
+              ForAnyValue:StringLike:
+                cognito-identity.amazonaws.com:amr:
+                  - authenticated
+
+  # APIのUserRoleArnをParameterに登録
+  MagiariumApiUserRoleArnParameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Name: !Sub /magiarium/${Environment}/identity/api-user-role-arn
+      Type: String
+      Value: !GetAtt MagiariumApiUserRole.Arn
+  # APIのUserRoleNameをParameterに登録
+  MagiariumApiUserRoleNameParameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Name: !Sub /magiarium/${Environment}/identity/api-user-role-name
+      Type: String
+      Value: !Ref MagiariumApiUserRole
+  # APIのAdminRoleArnをParameterに登録
+  MagiariumApiAdminRoleArnParameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Name: !Sub /magiarium/${Environment}/identity/api-admin-role-arn
+      Type: String
+      Value: !GetAtt MagiariumApiAdminRole.Arn
+  # APIのAdminRoleNameをParameterに登録
+  MagiariumApiAdminRoleNameParameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Name: !Sub /magiarium/${Environment}/identity/api-admin-role-name
+      Type: String
+      Value: !Ref MagiariumApiAdminRole
+  # クライアントのUserRoleArnをParameterに登録
+  MagiariumClientUserRoleArnParameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Name: !Sub /magiarium/${Environment}/identity/client-user-role-arn
+      Type: String
+      Value: !GetAtt MagiariumClientUserRole.Arn
+  # クライアントのUserRoleArnをParameterに登録
+  MagiariumClientUserRoleNameParameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Name: !Sub /magiarium/${Environment}/identity/client-user-role-name
+      Type: String
+      Value: !Ref MagiariumClientUserRole
+  # クライアントのAdminRoleArnをParameterに登録
+  MagiariumClientAdminRoleArnParameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Name: !Sub /magiarium/${Environment}/identity/client-admin-role-arn
+      Type: String
+      Value: !GetAtt MagiariumClientAdminRole.Arn
+  # クライアントのAdminRoleNameをParameterに登録
+  MagiariumClientAdminRoleNameParameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Name: !Sub /magiarium/${Environment}/identity/client-admin-role-name
+      Type: String
+      Value: !Ref MagiariumClientAdminRole
+  # 管理者ユーザーグループ
+  MagiariumAdminUserPoolGroup:
+    Type: AWS::Cognito::UserPoolGroup
+    Properties:
+      GroupName: admin
+      UserPoolId: !Ref MagiariumUserPoolId
+      RoleArn: !GetAtt MagiariumClientAdminRole.Arn
+      Precedence: 0
+  # IdentityPoolに権限を付与
+  MagiariumAdminIdentityPoolRoleAttachment:
+    Type: AWS::Cognito::IdentityPoolRoleAttachment
+    Properties:
+      IdentityPoolId: !Ref MagiariumIdentityPoolId
+      Roles:
+        authenticated: !GetAtt MagiariumClientUserRole.Arn
+      RoleMappings:
+        "Fn::ForEach::RoleMappings":
+          - ProviderName
+          - - !Ref MagiariumUserPoolProviderIdentifier
+          - "${ProviderName}":
+              Type: Token
+              AmbiguousRoleResolution: AuthenticatedRole

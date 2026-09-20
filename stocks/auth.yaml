@@ -1,0 +1,102 @@
+AWSTemplateFormatVersion: 2010-09-09
+
+Parameters:
+  Environment:
+    Type: String
+    AllowedValues:
+      - dev
+      - prod
+
+Resources:
+  # ユーザープール
+  MagiariumUserPool:
+    Type: AWS::Cognito::UserPool
+    UpdateReplacePolicy: Retain #CloudFormationStackを更新した際にリソースを削除しないための設定
+    DeletionPolicy: Retain #CloudFormationStackを削除した際にリソースを削除しないための設定
+    Properties:
+      UserPoolName: !Sub magiarium-user-pool-${Environment}
+      DeletionProtection: ACTIVE # 削除防止
+      Policies:
+        # パスワードポリシー
+        PasswordPolicy:
+          MinimumLength: 8
+          RequireUppercase: true
+          RequireLowercase: true
+          RequireNumbers: true
+          RequireSymbols: true
+          TemporaryPasswordValidityDays: 7
+        # サインインポリシー
+        SignInPolicy:
+          AllowedFirstAuthFactors:
+            - PASSWORD
+      AutoVerifiedAttributes:
+        - email
+      VerificationMessageTemplate:
+        DefaultEmailOption: CONFIRM_WITH_CODE
+      MfaConfiguration: "ON" # 2段階認証有効化
+      EnabledMfas:
+        - SOFTWARE_TOKEN_MFA
+      EmailConfiguration:
+        EmailSendingAccount: COGNITO_DEFAULT
+      AdminCreateUserConfig:
+        AllowAdminCreateUserOnly: true
+      UsernameConfiguration:
+        CaseSensitive: false # ユーザー名の大文字小文字は区別しない
+      AccountRecoverySetting:
+        RecoveryMechanisms:
+          - Name: verified_email
+            Priority: 1
+          - Name: verified_phone_number
+            Priority: 2
+      UserPoolTier: ESSENTIALS # Cognitoの機能&料金ティア(ESSENTIALSはデフォルト)
+  # ユーザープールクライアント
+  MagiariumUserPoolClient:
+    Type: AWS::Cognito::UserPoolClient
+    Properties:
+      UserPoolId: !Ref MagiariumUserPool
+      ClientName: !Sub Magiarium-${Environment}-Client
+  # IDプール
+  MagiariumIdentityPool:
+    Type: AWS::Cognito::IdentityPool
+    UpdateReplacePolicy: Retain #CloudFormationStackを更新した際にリソースを削除しないための設定
+    DeletionPolicy: Retain #CloudFormationStackを削除した際にリソースを削除しないための設定
+    Properties:
+      IdentityPoolName: !Sub MagiariumAdminPool_${Environment}
+      AllowUnauthenticatedIdentities: false
+      AllowClassicFlow: false
+      CognitoIdentityProviders:
+        - ProviderName: !GetAtt MagiariumUserPool.ProviderName
+          ClientId: !GetAtt MagiariumUserPoolClient.ClientId
+          ServerSideTokenCheck: true
+
+  # ユーザープールIDをParameterに登録
+  MagiariumUserPoolIdParameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Name: !Sub /magiarium/${Environment}/cognito/user-pool-id
+      Type: String
+      Value: !GetAtt MagiariumUserPool.UserPoolId
+  # ユーザープールクライアントIDをParameterに登録
+  MagiariumUserPoolClientIdParameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Name: !Sub /magiarium/${Environment}/cognito/user-pool-client-id
+      Type: String
+      Value: !GetAtt MagiariumUserPoolClient.ClientId
+  # IDプールIDをParameterに登録
+  MagiariumIdentityPoolIdParameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Name: !Sub /magiarium/${Environment}/cognito/id-pool-id
+      Type: String
+      Value: !GetAtt MagiariumIdentityPool.Id
+  # ユーザープールプロバイダーIDをParameterに登録
+  MagiariumUserPoolProviderIdentifierParameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Name: !Sub /magiarium/${Environment}/cognito/user-pool-provider-identifier
+      Type: String
+      Value: !Sub
+        - "${ProviderName}:${ClientId}"
+        - ProviderName: !GetAtt MagiariumUserPool.ProviderName
+          ClientId: !GetAtt MagiariumUserPoolClient.ClientId
