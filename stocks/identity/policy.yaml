@@ -38,7 +38,9 @@ Resources:
               - "dynamodb:Scan"
               - "dynamodb:UpdateItem"
               - "dynamodb:DeleteItem"
-            Resource: !Ref MagiariumDatabaseArn
+            Resource:
+              - !Ref MagiariumDatabaseArn
+              - !Sub "${MagiariumDatabaseArn}/index/*"
       Roles:
         - !Ref MagiariumApiAdminRoleName
 
@@ -57,7 +59,9 @@ Resources:
               - "dynamodb:Query"
               - "dynamodb:Scan"
               - "dynamodb:UpdateItem" # ビューカウント用
-            Resource: !Ref MagiariumDatabaseArn
+            Resource:
+              - !Ref MagiariumDatabaseArn
+              - !Sub "${MagiariumDatabaseArn}/index/*"
       Roles:
         - !Ref MagiariumApiUserRoleName
 
