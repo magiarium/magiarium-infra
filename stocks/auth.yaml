@@ -33,7 +33,7 @@ Resources:
         - email
       VerificationMessageTemplate:
         DefaultEmailOption: CONFIRM_WITH_CODE
-      MfaConfiguration: "ON" # 2段階認証有効化
+      MfaConfiguration: "OPTIONAL" # 2段階認証有効化
       EnabledMfas:
         - SOFTWARE_TOKEN_MFA
       EmailConfiguration:

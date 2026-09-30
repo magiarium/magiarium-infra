@@ -153,6 +153,14 @@ Resources:
       UserPoolId: !Ref MagiariumUserPoolId
       RoleArn: !GetAtt MagiariumClientAdminRole.Arn
       Precedence: 0
+  # デモユーザーグループ ※クライアントUIの出し分けのみなので、権限はユーザーロール相当
+  MagiariumDemoUserPoolGroup:
+    Type: AWS::Cognito::UserPoolGroup
+    Properties:
+      GroupName: demo
+      UserPoolId: !Ref MagiariumUserPoolId
+      RoleArn: !GetAtt MagiariumClientUserRole.Arn
+      Precedence: 0
   # IdentityPoolに権限を付与
   MagiariumAdminIdentityPoolRoleAttachment:
     Type: AWS::Cognito::IdentityPoolRoleAttachment
