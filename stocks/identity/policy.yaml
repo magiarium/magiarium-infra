@@ -81,7 +81,7 @@ Resources:
             Resource: !Sub "${MagiariumStorageArn}/*"
           - Effect: Allow
             Action:
-              - "s3:ListObject"
+              - "s3:ListBucket"
             Resource: !Ref MagiariumStorageArn
       Roles:
         - !Ref MagiariumApiAdminRoleName

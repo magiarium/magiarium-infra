@@ -37,6 +37,7 @@ Resources:
               - POST
               - DELETE
             AllowedOrigins: !Split [",", !Ref MagiariumClientOrigins]
+            AllowedHeaders: ["*"]
       # 暗号化 ※デフォルト設定
       BucketEncryption:
         ServerSideEncryptionConfiguration:
