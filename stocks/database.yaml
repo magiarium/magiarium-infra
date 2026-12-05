@@ -23,21 +23,25 @@ Resources:
           AttributeType: S
         - AttributeName: sk
           AttributeType: S
-        - AttributeName: gsi_draft_updatedAt_pk
+        - AttributeName: gsi_searchDraftMetadata_orderByUpdatedAt_pk
           AttributeType: S
-        - AttributeName: gsi_draft_updatedAt_sk
+        - AttributeName: gsi_searchDraftMetadata_orderByUpdatedAt_sk
           AttributeType: S
-        - AttributeName: gsi_itemType_publishedAt_pk
+        - AttributeName: gsi_searchMetadata_orderByPublishedAt_pk
           AttributeType: S
-        - AttributeName: gsi_itemType_publishedAt_sk
+        - AttributeName: gsi_serachMetadata_orderByPublishedAt_sk
           AttributeType: S
-        - AttributeName: gsi_itemType_viewCount_pk
+        - AttributeName: gsi_searchMetadata_orderByViewCount_pk
           AttributeType: S
-        - AttributeName: gsi_itemType_viewCount_sk
+        - AttributeName: gsi_searchMetadata_orderByViewCount_sk
           AttributeType: S
-        - AttributeName: gsi_statistics_viewCount_pk
+        - AttributeName: gsi_searchMemberMessage_orderByPostAt_pk
           AttributeType: S
-        - AttributeName: gsi_statistics_viewCount_sk
+        - AttributeName: gsi_searchMemberMessage_orderByPostAt_sk
+          AttributeType: S
+        - AttributeName: gsi_getMemberProfile_pk
+          AttributeType: S
+        - AttributeName: gsi_getStatistics_pk
           AttributeType: S
       KeySchema:
         - AttributeName: pk
@@ -45,36 +49,48 @@ Resources:
         - AttributeName: sk
           KeyType: RANGE
       GlobalSecondaryIndexes:
-        - IndexName: gsi_draft_updatedAt
+        - IndexName: gsi_searchDraftMetadata_orderByUpdatedAt
           KeySchema:
-            - AttributeName: gsi_draft_updatedAt_pk
+            - AttributeName: gsi_searchDraftMetadata_orderByUpdatedAt_pk
               KeyType: HASH
-            - AttributeName: gsi_draft_updatedAt_sk
+            - AttributeName: gsi_searchDraftMetadata_orderByUpdatedAt_sk
               KeyType: RANGE
           Projection:
             ProjectionType: ALL
-        - IndexName: gsi_itemType_viewCount
+        - IndexName: gsi_searchMetadata_orderByPublishedAt
           KeySchema:
-            - AttributeName: gsi_itemType_viewCount_pk
+            - AttributeName: gsi_searchMetadata_orderByPublishedAt_pk
               KeyType: HASH
-            - AttributeName: gsi_itemType_viewCount_sk
+            - AttributeName: gsi_serachMetadata_orderByPublishedAt_sk
               KeyType: RANGE
           Projection:
             ProjectionType: ALL
-        - IndexName: gsi_itemType_publishedAt
+        - IndexName: gsi_searchMetadata_orderByViewCount
           KeySchema:
-            - AttributeName: gsi_itemType_publishedAt_pk
+            - AttributeName: gsi_searchMetadata_orderByViewCount_pk
               KeyType: HASH
-            - AttributeName: gsi_itemType_publishedAt_sk
+            - AttributeName: gsi_searchMetadata_orderByViewCount_sk
               KeyType: RANGE
           Projection:
             ProjectionType: ALL
-        - IndexName: gsi_statistics_viewCount
+        - IndexName: gsi_searchMemberMessage_orderByPostAt
           KeySchema:
-            - AttributeName: gsi_statistics_viewCount_pk
+            - AttributeName: gsi_searchMemberMessage_orderByPostAt_pk
               KeyType: HASH
-            - AttributeName: gsi_statistics_viewCount_sk
+            - AttributeName: gsi_searchMemberMessage_orderByPostAt_sk
               KeyType: RANGE
+          Projection:
+            ProjectionType: ALL
+        - IndexName: gsi_getMemberProfile
+          KeySchema:
+            - AttributeName: gsi_getMemberProfile_pk
+              KeyType: HASH
+          Projection:
+            ProjectionType: ALL
+        - IndexName: gsi_statistics
+          KeySchema:
+            - AttributeName: gsi_getStatistics_pk
+              KeyType: HASH
           Projection:
             ProjectionType: ALL
   # DynamoDBのテーブル名をParameterに登録
